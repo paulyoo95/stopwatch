@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스탑워치</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #e0e5ec;
+      --shadow-dark: #a3b1c6;
+      --shadow-light: #ffffff;
+      --text: #4a5568;
+      --text-sub: #8a9bb0;
+      --accent: #6c8ebf;
+      --accent-red: #d97b7b;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      font-family: 'Segoe UI', sans-serif;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--bg);
+      border-radius: 32px;
+      padding: 48px 40px 40px;
+      width: 360px;
+      box-shadow:
+        10px 10px 24px var(--shadow-dark),
+        -10px -10px 24px var(--shadow-light);
+    }
+
+    /* 시계 디스플레이 */
+    .display-wrap {
+      background: var(--bg);
+      border-radius: 20px;
+      padding: 28px 20px;
+      margin-bottom: 28px;
+      box-shadow:
+        inset 6px 6px 14px var(--shadow-dark),
+        inset -6px -6px 14px var(--shadow-light);
+      text-align: center;
+    }
+
+    .display {
+      font-size: 64px;
+      font-weight: 300;
+      letter-spacing: 3px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .display .ms {
+      font-size: 36px;
+      color: var(--text-sub);
+    }
+
+    .label {
+      margin-top: 8px;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-sub);
+    }
+
+    /* 랩 목록 */
+    .laps {
+      height: 180px;
+      overflow-y: auto;
+      margin-bottom: 32px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--shadow-dark) transparent;
+      padding: 0 4px;
+    }
+
+    .laps:empty::before {
+      content: '랩 기록이 여기에 표시됩니다';
+      display: block;
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 13px;
+      margin-top: 70px;
+    }
+
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      font-size: 14px;
+      color: var(--text-sub);
+      background: var(--bg);
+      box-shadow:
+        4px 4px 10px var(--shadow-dark),
+        -4px -4px 10px var(--shadow-light);
+      transition: box-shadow 0.2s;
+    }
+
+    .lap-item:first-child {
+      color: var(--accent);
+      box-shadow:
+        inset 3px 3px 8px var(--shadow-dark),
+        inset -3px -3px 8px var(--shadow-light);
+    }
+
+    .lap-item .lap-num {
+      font-size: 12px;
+      color: var(--text-sub);
+      min-width: 40px;
+    }
+
+    .lap-item .lap-split {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lap-item .lap-total {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    /* 버튼 */
+    .buttons {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+    }
+
+    .btn-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-wrap span {
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--text-sub);
+    }
+
+    button {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--bg);
+      color: var(--text);
+      box-shadow:
+        6px 6px 14px var(--shadow-dark),
+        -6px -6px 14px var(--shadow-light);
+      transition: box-shadow 0.15s, color 0.2s;
+      outline: none;
+    }
+
+    button:active:not(:disabled) {
+      box-shadow:
+        inset 4px 4px 10px var(--shadow-dark),
+        inset -4px -4px 10px var(--shadow-light);
+    }
+
+    #btn-start {
+      color: var(--accent);
+    }
+
+    #btn-start.running {
+      color: var(--accent-red);
+    }
+
+    #btn-lap {
+      color: var(--text);
+    }
+
+    #btn-lap:disabled {
+      color: var(--text-sub);
+      cursor: default;
+      box-shadow:
+        2px 2px 6px var(--shadow-dark),
+        -2px -2px 6px var(--shadow-light);
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="display-wrap">
+      <div class="display">
+        <span id="time">00:00</span><span class="ms">.<span id="ms">00</span></span>
+      </div>
+      <div class="label">Stopwatch</div>
+    </div>
+
+    <div class="laps" id="laps"></div>
+
+    <div class="buttons">
+      <div class="btn-wrap">
+        <button id="btn-lap" disabled>랩</button>
+        <span id="lap-label">랩</span>
+      </div>
+      <div class="btn-wrap">
+        <button id="btn-start">▶</button>
+        <span id="start-label">시작</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let startTime = 0;
+    let elapsed = 0;
+    let timer = null;
+    let running = false;
+    let lapStart = 0;
+    let lapCount = 0;
+
+    const timeEl = document.getElementById('time');
+    const msEl = document.getElementById('ms');
+    const lapsEl = document.getElementById('laps');
+    const btnStart = document.getElementById('btn-start');
+    const btnLap = document.getElementById('btn-lap');
+    const startLabel = document.getElementById('start-label');
+    const lapLabel = document.getElementById('lap-label');
+
+    function format(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const min = Math.floor(totalSec / 60).toString().padStart(2, '0');
+      const sec = (totalSec % 60).toString().padStart(2, '0');
+      const cent = Math.floor((ms % 1000) / 10).toString().padStart(2, '0');
+      return { min, sec, cent };
+    }
+
+    function tick() {
+      elapsed = Date.now() - startTime;
+      const { min, sec, cent } = format(elapsed);
+      timeEl.textContent = `${min}:${sec}`;
+      msEl.textContent = cent;
+    }
+
+    btnStart.addEventListener('click', () => {
+      if (!running) {
+        startTime = Date.now() - elapsed;
+        if (lapCount === 0) lapStart = startTime;
+        timer = setInterval(tick, 16);
+        running = true;
+        btnStart.textContent = '■';
+        btnStart.classList.add('running');
+        startLabel.textContent = '중지';
+        btnLap.disabled = false;
+        lapLabel.textContent = '랩';
+      } else {
+        clearInterval(timer);
+        running = false;
+        btnStart.textContent = '▶';
+        btnStart.classList.remove('running');
+        startLabel.textContent = '시작';
+        lapLabel.textContent = '초기화';
+        btnLap.disabled = false;
+      }
+    });
+
+    btnLap.addEventListener('click', () => {
+      if (!running) {
+        elapsed = 0;
+        lapCount = 0;
+        lapStart = 0;
+        timeEl.textContent = '00:00';
+        msEl.textContent = '00';
+        lapsEl.innerHTML = '';
+        btnLap.disabled = true;
+        lapLabel.textContent = '랩';
+        return;
+      }
+
+      lapCount++;
+      const lapTime = elapsed - lapStart;
+      lapStart = elapsed;
+
+      const { min, sec, cent } = format(elapsed);
+      const { min: lm, sec: ls, cent: lc } = format(lapTime);
+
+      const item = document.createElement('div');
+      item.className = 'lap-item';
+      item.innerHTML = `
+        <span class="lap-num">랩 ${lapCount}</span>
+        <span class="lap-split">${lm}:${ls}.${lc}</span>
+        <span class="lap-total">${min}:${sec}.${cent}</span>
+      `;
+
+      lapsEl.insertBefore(item, lapsEl.firstChild);
+    });
+  </script>
+</body>
+</html>
